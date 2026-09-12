@@ -1,0 +1,10 @@
+# JitPack builds this repo on demand when someone requests a tag.
+# AGP 9 needs a JDK 21 toolchain; without this JitPack defaults to an older JDK
+# and the build fails before it reaches Gradle.
+jdk:
+  - openjdk21
+before_install:
+  - sdk install java 21.0.7-tem
+  - sdk use java 21.0.7-tem
+install:
+  - ./gradlew :duomotion-core:publishToMavenLocal :duomotion-compose:publishToMavenLocal :duomotion-view:publishToMavenLocal -x test

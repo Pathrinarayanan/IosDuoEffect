@@ -1,0 +1,118 @@
+// DuoMotion — folding-glass effect.
+//
+// Model
+// -----
+// The interface lies on a fixed plane in world space. The viewer's eye is stationary on
+// that plane's normal, eyeDistancePx back from it. The screen is a sheet of frosted glass
+// hinged along one edge; tilting swings it open, pivoting about the hinge while the hinge
+// itself stays in the plane.
+//
+// For each pixel: trace a ray from the eye through that point on the glass and continue it
+// to the interface plane, then sample there. Where the glass has lifted away from the
+// plane, the sample is scattered over a disk proportional to the gap and dimmed in
+// proportion to how much it scattered — so the content stays anchored in space while the
+// glass slides over it, going soft and shadowed as the two separate.
+//
+// Conventions
+// -----------
+// tiltDegrees   signed tilt about the hinge. Sign selects the hinge edge.
+// hingeSide     +1 = hinge on the far edge (right/bottom), -1 = near edge (left/top).
+// verticalHinge 1 = hinge is a vertical edge, distance measured across x.
+//               0 = hinge is a horizontal edge, distance measured down y.
+// blurSpread    blur radius gained per px of glass-to-plane separation.
+// darkening     light lost per px of blur radius.
+// voidColor     what shows where the ray misses the interface entirely. Black suits a dark
+//               UI; on a light one it reads as a hole, so it is left to the caller.
+//
+// Kept to plain AGSL — no break, no bool locals, no helper functions. Anything fancier has
+// been observed to fail compilation on some drivers, which silently disables the effect.
+
+uniform shader content;
+uniform float2 resolution;
+uniform float tiltDegrees;
+uniform float eyeDistancePx;
+uniform float hingeSide;
+uniform float blurSpread;
+uniform float darkening;
+uniform float maxTaps;
+uniform float verticalHinge;
+uniform float maxBlurRadius;
+uniform float maxDarken;
+uniform half3 voidColor;
+
+const float GOLDEN_ANGLE = 2.39996322972865332; // Vogel disk spacing, radians
+const float TWO_PI = 6.28318530717958648;
+
+half4 main(float2 fragCoord) {
+    float2 size = resolution;
+    if (size.x <= 1.0 || size.y <= 1.0) {
+        return content.eval(fragCoord);
+    }
+
+    float tilt = radians(clamp(abs(tiltDegrees), 0.0, 60.0));
+    if (tilt < 1e-5) {
+        return content.eval(fragCoord);
+    }
+
+    // Resolve the hinge on whichever axis is active.
+    float isFar = step(0.0, hingeSide);
+    float coord = mix(fragCoord.y, fragCoord.x, verticalHinge);
+    float extent = mix(size.y, size.x, verticalHinge);
+    float hinge = mix(0.0, extent, isFar);
+    float side = mix(1.0, -1.0, isFar);
+    float d = abs(coord - hinge);
+
+    // The glass rotated about the hinge line, rising toward the viewer.
+    float swung = hinge + side * d * cos(tilt);
+    float gap = d * sin(tilt);
+    float2 glass = mix(float2(fragCoord.x, swung), float2(swung, fragCoord.y), verticalHinge);
+    float2 eye = size * 0.5;
+
+    // Ray eye -> glass -> interface plane at z = 0.
+    float depth = eyeDistancePx - gap;
+    if (depth <= 1e-3) {
+        return half4(voidColor, 1.0);
+    }
+    float t = eyeDistancePx / depth;
+    float2 hit = eye + (glass - eye) * t;
+
+    // Darkening follows the true separation, but the blur radius is capped. Sample count
+    // is fixed, so an uncapped radius spreads the same taps ever more thinly and the image
+    // dissolves into sampling noise instead of looking frosted.
+    float rawRadius = blurSpread * gap;
+    float radius = min(rawRadius, maxBlurRadius);
+
+    // The whole kernel falls outside the interface: nothing to see through the glass.
+    if (hit.x < -radius || hit.y < -radius ||
+        hit.x > size.x + radius || hit.y > size.y + radius) {
+        return half4(voidColor, 1.0);
+    }
+
+    // Frosted glass absorbs: dim in proportion to how much it scatters. Measured against
+    // the uncapped separation so depth keeps reading past the blur cap, then floored so a
+    // wide fold never crushes to pure black.
+    float atten = max(1.0 - min(darkening * rawRadius, maxDarken), 0.0);
+
+    if (radius < 0.5) {
+        return content.eval(hit) * half(atten);
+    }
+
+    // Vogel disk, rotated per pixel so the sampling pattern reads as frosted grain rather
+    // than as rings. The loop bound is constant and unused taps are masked out; collapsing
+    // their radius to zero keeps the masked fetch on an already-warm texel instead of
+    // scattering reads across the kernel.
+    float tapsF = clamp(radius * 2.0, 6.0, maxTaps);
+    float rotation = fract(sin(dot(fragCoord, float2(12.9898, 78.233))) * 43758.5453) * TWO_PI;
+    half3 sum = half3(0.0);
+    float wsum = 0.0;
+    for (int i = 0; i < 32; i++) {
+        float fi = float(i);
+        float w = 1.0 - step(tapsF, fi);
+        float r = radius * sqrt((fi + 0.5) / tapsF) * w;
+        float a = fi * GOLDEN_ANGLE + rotation;
+        sum += content.eval(hit + r * float2(cos(a), sin(a))).rgb * half(w);
+        wsum += w;
+    }
+    half3 avg = sum / half(max(wsum, 1.0));
+    return half4(avg * half(atten), 1.0);
+}
