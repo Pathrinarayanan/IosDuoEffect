@@ -1,0 +1,48 @@
+duomotion-core/src/main/java/com/duomotion/core/sensor/DuoSensorHub.kt
+  s_832ed3e3a1d2c6::t_799195a0c75465 7,19,46-51,55,67,70,73-74
+duomotion-core/src/main/java/com/duomotion/core/config/DuoConfig.kt
+  s_832ed3e3a1d2c6::t_d836bdf8284a73 8-23,26-38,41,46-58,61-63,66-71,73-74
+duomotion-core/src/main/java/com/duomotion/core/filter/DuoFilters.kt
+  s_832ed3e3a1d2c6::t_7ceff95fe4e667 11,22,52,62,64,66,106
+duomotion-core/src/main/java/com/duomotion/core/motion/DuoMotionPipeline.kt
+  s_832ed3e3a1d2c6::t_7ceff95fe4e667 278
+jitpack.yml
+  s_832ed3e3a1d2c6::t_1bb63fdb8403ea 1,8
+duomotion-compose/src/main/java/com/duomotion/compose/DuoFold.kt
+  s_832ed3e3a1d2c6::t_54736c96ec6c27 18-19,22,26,43,98
+  s_832ed3e3a1d2c6::t_68679a8467fc9c 27,29
+duomotion-core/src/main/java/com/duomotion/core/platform/DuoPlatform.kt
+  s_832ed3e3a1d2c6::t_b12e7fc6f7eb1f 10,12,20,24,26
+app/src/main/java/com/duomotion/demo/MainActivity.kt
+  s_832ed3e3a1d2c6::t_2a82a077c1cead 10-11,18-25,27
+README.md
+  s_832ed3e3a1d2c6::t_5fd5081a89836a 3,5,21,23,27-28,30-33,35,43,46-55,58-59,63,66,69,72,75,77,79,81,83-86,88,90,92,95,98,100,102,104,107-109,114
+publishing.gradle.kts
+  s_832ed3e3a1d2c6::t_4b6c6389f52bc7 13
+app/src/main/java/com/duomotion/demo/MusicPlayerScreen.kt
+  s_832ed3e3a1d2c6::t_f961f9ecf9772d 22-23,51-52,101,306-336,339-340,344
+duomotion-core/src/main/java/com/duomotion/core/motion/DuoViewerOffset.kt
+  s_832ed3e3a1d2c6::t_f5abf98da1ba5a 6-10,13-14,16
+duomotion-core/src/main/java/com/duomotion/core/motion/DuoMotionTypes.kt
+  s_832ed3e3a1d2c6::t_147ada6940fd41 3,14-18,21-24,28,31,38
+duomotion-core/src/main/java/com/duomotion/core/sensor/DuoMotionProvider.kt
+  s_832ed3e3a1d2c6::t_ec1b08ef123d4d 5-7,10-14,17,20-21
+duomotion-compose/src/main/java/com/duomotion/compose/DuoMotionState.kt
+  s_832ed3e3a1d2c6::t_f04b54cc1e0dbf 31,35,37,40,46-47,49,60,66-67,104,116-117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "514b3080dc101f4a0aadbcb31c6e4ea9095d7f1d",
+  "prompts": {},
+  "sessions": {
+    "s_832ed3e3a1d2c6": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "d0b0ba7e-082e-4202-a3b5-eb15b344f402",
+        "model": "auto-smart"
+      },
+      "human_author": "Pathri N <pathrinarayananmdu@gmail.com>"
+    }
+  }
+}
