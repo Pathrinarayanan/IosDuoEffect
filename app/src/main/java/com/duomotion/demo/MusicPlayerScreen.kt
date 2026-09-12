@@ -134,9 +134,9 @@ private fun PlayerContent(progress: Float) {
             )
             .statusBarsPadding()
             .padding(horizontal = 26.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Spacer(Modifier.height(52.dp))
+        Spacer(Modifier.height(46.dp))
 
         Text(
             text = "NOW PLAYING",
@@ -149,7 +149,7 @@ private fun PlayerContent(progress: Float) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(1f)
+                .aspectRatio(POSTER_ASPECT)
                 .shadow(26.dp, RoundedCornerShape(26.dp), clip = false)
                 .clip(RoundedCornerShape(26.dp)),
         ) {
@@ -160,7 +160,7 @@ private fun PlayerContent(progress: Float) {
             Text(
                 text = "Jana Nayagan",
                 color = MusicPalette.Ink,
-                fontSize = 31.sp,
+                fontSize = 27.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-0.5).sp,
             )
@@ -266,7 +266,6 @@ private fun UpNext() {
         listOf(
             Triple("Vettaiyan Theme", "3:58", MusicPalette.Denim),
             Triple("Pathala Pathala", "4:12", MusicPalette.DenimDeep),
-            Triple("Neeyum Naanum", "5:02", MusicPalette.Steel),
         ).forEach { (title, duration, accent) ->
             Row(
                 modifier = Modifier
@@ -360,3 +359,6 @@ private fun DriveBar(
 }
 
 private const val TRACK_SECONDS = 268.0
+
+/** Width over height of the cover slot — near a one-sheet, so posters are barely cropped. */
+private const val POSTER_ASPECT = 0.78f

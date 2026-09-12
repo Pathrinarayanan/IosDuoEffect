@@ -54,6 +54,9 @@ fun AlbumArt(modifier: Modifier = Modifier) {
             painter = painterResource(coverId),
             contentDescription = "Album cover",
             contentScale = ContentScale.Crop,
+            // Posters put their title at the top, so bias the crop there rather than
+            // centring it and slicing the lettering in half.
+            alignment = Alignment.TopCenter,
             modifier = modifier.fillMaxSize(),
         )
         return
