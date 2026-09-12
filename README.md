@@ -109,10 +109,3 @@ duomotion-compose   → JitPack
 app                 → demo only
 ```
 
-## Credit
-
-Fold model follows [atomicx7/duo-animation](https://github.com/Atomicx7/duo-animation).
-
-## License
-
-Apache 2.0.
