@@ -36,7 +36,6 @@ dependencies {
     api(project(":duomotion-core"))
 
     api(platform(libs.androidx.compose.bom))
-    // Modifier, BoxScope and Brush all appear in the public API, so they travel with it.
     api(libs.androidx.compose.ui)
     api(libs.androidx.compose.ui.graphics)
     api(libs.androidx.compose.foundation.layout)

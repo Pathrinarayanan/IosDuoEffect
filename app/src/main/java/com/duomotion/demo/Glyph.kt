@@ -13,12 +13,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 
-/**
- * Transport icons drawn as vector paths.
- *
- * Hand-drawn rather than pulled from an icon dependency so the demo carries no assets and
- * nothing pixelates when the fold magnifies the near edge of the glass.
- */
 enum class Glyph {
     Shuffle, Previous, Pause, Next, Repeat;
 
@@ -146,7 +140,6 @@ private fun DrawScope.drawRepeat(color: Color) {
     arrowHead(color, Offset(w * 0.76f, h * 0.74f), w * 0.14f)
 }
 
-/** A small chevron at [tip], used as the head of the shuffle and repeat arrows. */
 private fun DrawScope.arrowHead(
     color: Color,
     tip: Offset,

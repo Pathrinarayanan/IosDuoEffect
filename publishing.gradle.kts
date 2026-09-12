@@ -1,7 +1,3 @@
-// Shared publishing setup for the three library modules.
-//
-// JitPack builds straight from a git tag, so the version here is only used for local
-// publishing; JitPack substitutes the tag name at build time.
 plugins.apply("maven-publish")
 
 group = providers.gradleProperty("duomotion.group").getOrElse("com.github.Pathrinarayanan")
@@ -14,7 +10,7 @@ extensions.configure<org.gradle.api.publish.PublishingExtension>("publishing") {
             artifactId = project.name
             pom {
                 name.set(project.name)
-                description.set("DuoMotion — device-motion driven UI effects for Android.")
+                description.set("DuoMotion — folding-glass UI effect for Android Compose.")
                 url.set("https://github.com/Pathrinarayanan/duomotion")
                 licenses {
                     license {

@@ -12,24 +12,12 @@ import com.duomotion.core.math.Quaternion
 import com.duomotion.core.motion.DuoMotionSource
 import kotlin.math.sqrt
 
-/**
- * Reads device attitude from the platform sensors.
- *
- * Sensor callbacks are delivered onto a dedicated background thread rather than the main
- * looper, so nothing the effect does can add work to the frame the UI is trying to draw.
- *
- * Which sensor is used is resolved at construction and never assumed: [DuoMotionSource.Auto]
- * walks a preference list and settles on the best one the hardware actually reports, all
- * the way down to producing nothing at all.
- */
 public class AndroidMotionProvider(
     context: Context,
     requested: DuoMotionSource = DuoMotionSource.Auto,
     private val samplingHz: Int = 100,
 ) : DuoMotionProvider {
 
-    // Application context only: a provider outlives individual screens, and holding an
-    // Activity here would leak it for as long as the effect is registered anywhere.
     private val sensorManager: SensorManager? =
         context.applicationContext.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
 
@@ -45,8 +33,6 @@ public class AndroidMotionProvider(
 
     private val attitude = Quaternion()
 
-    // Scratch state for the fallback paths, preallocated so sensor callbacks never
-    // allocate on what is effectively a 100Hz hot loop.
     private val gravity = FloatArray(3)
     private var hasGravity = false
     private var lastGyroTimestamp = 0L
@@ -76,8 +62,6 @@ public class AndroidMotionProvider(
                 }
             }
 
-            // Accuracy changes are handled downstream: the pipeline detects the resulting
-            // discontinuity and eases through it, which covers recalibration from any cause.
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int): Unit = Unit
         }
         listener = sensorListener
@@ -88,9 +72,6 @@ public class AndroidMotionProvider(
         resolved.secondary?.let {
             manager.registerListener(sensorListener, it, samplingPeriodUs, backgroundHandler)
         }
-        // The gyroscope is registered alongside whatever fusion sensor was chosen, purely
-        // so the pipeline can predict forward. It is optional: without it the effect simply
-        // runs with the latency the sensor gives it.
         if (resolved.primary?.type != Sensor.TYPE_GYROSCOPE &&
             resolved.secondary?.type != Sensor.TYPE_GYROSCOPE
         ) {
@@ -106,7 +87,6 @@ public class AndroidMotionProvider(
         started = false
         listener?.let { sensorManager?.unregisterListener(it) }
         listener = null
-        // quitSafely lets queued events drain rather than dropping them mid-delivery.
         thread?.quitSafely()
         thread = null
         handler = null
@@ -114,7 +94,6 @@ public class AndroidMotionProvider(
         lastGyroTimestamp = 0L
     }
 
-    /** Folds one sensor event into [attitude]. Returns whether attitude was updated. */
     private fun consume(event: SensorEvent): Boolean = when (event.sensor.type) {
         Sensor.TYPE_ROTATION_VECTOR,
         Sensor.TYPE_GAME_ROTATION_VECTOR,
@@ -129,13 +108,6 @@ public class AndroidMotionProvider(
         else -> false
     }
 
-    /**
-     * Derives attitude from gravity alone.
-     *
-     * Only the direction of gravity is observable, so heading is arbitrary — which is fine
-     * here, because the pipeline works relative to a reference attitude and a consistent
-     * arbitrary heading cancels out.
-     */
     private fun consumeAccelerometer(event: SensorEvent): Boolean {
         val alpha = if (hasGravity) GRAVITY_SMOOTHING else 1f
         gravity[0] += alpha * (event.values[0] - gravity[0])
@@ -151,7 +123,6 @@ public class AndroidMotionProvider(
         shortestArcToWorldUp(gravity[0] / magnitude, gravity[1] / magnitude, gravity[2] / magnitude, accelAttitude)
 
         return if (resolved.source == DuoMotionSource.AccelerometerGyroscope) {
-            // Gravity is slow but drift-free, so it is used only to correct the gyroscope.
             attitude.setSlerp(attitude, accelAttitude, ACCELEROMETER_CORRECTION)
             false
         } else {
@@ -160,7 +131,6 @@ public class AndroidMotionProvider(
         }
     }
 
-    /** Integrates angular velocity, giving the fast response the accelerometer cannot. */
     private fun consumeGyroscope(event: SensorEvent): Boolean {
         val timestamp = event.timestamp
         if (lastGyroTimestamp == 0L) {
@@ -189,13 +159,6 @@ public class AndroidMotionProvider(
         const val GRAVITY_SMOOTHING = 0.12f
         const val ACCELEROMETER_CORRECTION = 0.02f
 
-        /**
-         * Picks the best sensor combination the device can actually provide.
-         *
-         * The preference order puts the gyroscope-plus-accelerometer fusion first because
-         * it is immune to magnetic interference; a magnetometer-based heading visibly
-         * wanders near a laptop, a car mount, or a magnetic case.
-         */
         fun resolve(manager: SensorManager?, requested: DuoMotionSource): ResolvedSensors {
             if (manager == null || requested == DuoMotionSource.None) {
                 return ResolvedSensors(DuoMotionSource.None, null, null)
@@ -213,7 +176,6 @@ public class AndroidMotionProvider(
                     DuoMotionSource.Accelerometer,
                 )
             } else {
-                // An explicit request still falls back rather than failing outright.
                 listOf(requested, DuoMotionSource.RotationVector, DuoMotionSource.Accelerometer)
             }
 
@@ -256,12 +218,9 @@ public class AndroidMotionProvider(
             }
         }
 
-        /** Shortest rotation carrying the device-frame up vector onto world up. */
         fun shortestArcToWorldUp(ux: Float, uy: Float, uz: Float, out: Quaternion) {
-            // Cross product with (0, 0, 1) reduces to (uy, -ux, 0).
             val dot = uz
             if (dot < -0.999999f) {
-                // Pointing straight down: any perpendicular axis gives a valid half turn.
                 out.set(0f, 1f, 0f, 0f)
                 return
             }
@@ -270,7 +229,6 @@ public class AndroidMotionProvider(
     }
 }
 
-/** Which sensors back a given source, and whether the device actually has them. */
 private class ResolvedSensors(
     val source: DuoMotionSource,
     val primary: Sensor?,

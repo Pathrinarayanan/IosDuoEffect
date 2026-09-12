@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -20,6 +19,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,13 +48,8 @@ import com.duomotion.core.config.DuoFoldConfig
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/**
- * A light-theme music player under the folding-glass effect.
- *
- * Light is the harder case and the better demonstration: on a dark interface the fold's
- * shading hides in the background, whereas here the shadow across the far side of the
- * glass is plainly visible, and the whole thing has to hold together as a real screen.
- */
+enum class FoldDrive { Sensor, Manual, Auto }
+
 @Composable
 fun MusicPlayerScreen(modifier: Modifier = Modifier) {
     var drive by remember { mutableStateOf(FoldDrive.Auto) }
@@ -68,8 +64,6 @@ fun MusicPlayerScreen(modifier: Modifier = Modifier) {
                 blurSpread = 0.1f,
                 darkening = 0.013f,
                 maxBlurRadiusPx = 22f,
-                // Warm paper rather than black, so the space past the fold reads as the
-                // page continuing rather than as a hole in the screen.
                 voidColorRgb = MusicPalette.VoidRgb,
             ),
         )
@@ -86,7 +80,6 @@ fun MusicPlayerScreen(modifier: Modifier = Modifier) {
         }
     }
 
-    // A slowly advancing playhead, so the screen looks alive rather than posed.
     LaunchedEffect(Unit) {
         val start = withFrameNanos { it }
         while (true) {
@@ -105,7 +98,7 @@ fun MusicPlayerScreen(modifier: Modifier = Modifier) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .duoFold(config = config, tiltDegrees = tilt),
+                .duoFold(config = config, tiltDegrees = tilt, state = state),
         ) {
             PlayerContent(progress = progress)
         }
@@ -310,45 +303,45 @@ private fun DriveBar(
     shownTilt: Float,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(MusicPalette.Surface.copy(alpha = 0.9f))
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = if (isDuoFoldSupported) "${shownTilt.roundToInt()}°" else "needs 13+",
-            color = MusicPalette.Signal,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            fontFamily = FontFamily.Monospace,
-            modifier = Modifier.width(52.dp),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            FoldDrive.entries.forEach { option ->
-                FilterChip(
-                    selected = option == drive,
-                    onClick = { onDriveChange(option) },
-                    label = { Text(option.name.lowercase(), fontSize = 11.sp) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        labelColor = MusicPalette.Subtle,
-                        selectedContainerColor = MusicPalette.DenimDeep,
-                        selectedLabelColor = Color.White,
-                    ),
-                )
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(MusicPalette.Surface.copy(alpha = 0.9f))
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = if (isDuoFoldSupported) "${shownTilt.roundToInt()}°" else "needs 13+",
+                color = MusicPalette.Signal,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = FontFamily.Monospace,
+                modifier = Modifier.width(52.dp),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                FoldDrive.entries.forEach { option ->
+                    FilterChip(
+                        selected = option == drive,
+                        onClick = { onDriveChange(option) },
+                        label = { Text(option.name.lowercase(), fontSize = 11.sp) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            labelColor = MusicPalette.Subtle,
+                            selectedContainerColor = MusicPalette.DenimDeep,
+                            selectedLabelColor = Color.White,
+                        ),
+                    )
+                }
             }
         }
-    }
-    if (drive == FoldDrive.Manual) {
-        Box(modifier = Modifier.fillMaxWidth().padding(top = 52.dp)) {
-            androidx.compose.material3.Slider(
+        if (drive == FoldDrive.Manual) {
+            Slider(
                 value = manualTilt.coerceIn(-45f, 45f),
                 onValueChange = onManualTiltChange,
                 valueRange = -45f..45f,
-                colors = androidx.compose.material3.SliderDefaults.colors(
+                colors = SliderDefaults.colors(
                     thumbColor = MusicPalette.Signal,
                     activeTrackColor = MusicPalette.DenimDeep,
                     inactiveTrackColor = MusicPalette.Hairline,
@@ -359,6 +352,4 @@ private fun DriveBar(
 }
 
 private const val TRACK_SECONDS = 268.0
-
-/** Width over height of the cover slot — near a one-sheet, so posters are barely cropped. */
 private const val POSTER_ASPECT = 0.78f

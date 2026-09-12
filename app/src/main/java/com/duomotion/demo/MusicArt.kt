@@ -27,21 +27,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.random.Random
 
-/**
- * Cover art in the high-key poster idiom: a white crowd field, a lone denim figure, and a
- * heavy stacked title.
- *
- * Drawn entirely in Compose. Keeping it generated means the demo ships no assets, nothing
- * pixelates when the fold magnifies the near edge of the glass, and the effect is judged on
- * geometry rather than on a photograph.
- */
 @Composable
 fun AlbumArt(modifier: Modifier = Modifier) {
     val context = LocalContext.current
 
-    // Drop any image at app/src/main/res/drawable/album_cover.(jpg|png|webp) and it is used
-    // instead of the generated art. Resolved by name at runtime rather than by R reference
-    // so the project still compiles with no file there — nothing ships in the repo.
     val coverId = remember(context) {
         @Suppress("DiscouragedApi")
         runCatching {
@@ -54,8 +43,6 @@ fun AlbumArt(modifier: Modifier = Modifier) {
             painter = painterResource(coverId),
             contentDescription = "Album cover",
             contentScale = ContentScale.Crop,
-            // Posters put their title at the top, so bias the crop there rather than
-            // centring it and slicing the lettering in half.
             alignment = Alignment.TopCenter,
             modifier = modifier.fillMaxSize(),
         )
@@ -114,7 +101,6 @@ fun AlbumArt(modifier: Modifier = Modifier) {
     }
 }
 
-/** One figure in the crowd field. */
 private class CrowdFigure(
     val x: Float,
     val y: Float,
@@ -123,12 +109,6 @@ private class CrowdFigure(
     val armsUp: Boolean,
 )
 
-/**
- * Lays the crowd out in receding bands.
- *
- * Figures further up are smaller, paler and more tightly packed, which is what sells the
- * depth of a stadium without drawing a single one of them in detail.
- */
 private fun buildCrowd(): List<CrowdFigure> {
     val random = Random(2026)
     val figures = mutableListOf<CrowdFigure>()
@@ -147,7 +127,6 @@ private fun buildCrowd(): List<CrowdFigure> {
             )
         }
     }
-    // Painter's order: far rows first so near ones overlap them.
     return figures.sortedBy { it.y }
 }
 
@@ -157,7 +136,6 @@ private fun DrawScope.drawCrowd(figures: List<CrowdFigure>) {
         val cx = figure.x * size.width
         val cy = figure.y * size.height
         val s = unit * figure.scale
-        // Paler and cooler with distance, so the field reads as receding.
         val body = Color(0xFF7C8BA0).copy(alpha = 0.16f + (1f - figure.tone) * 0.5f)
 
         drawCircle(color = body, radius = s * 0.42f, center = Offset(cx, cy - s * 0.9f))
@@ -184,7 +162,6 @@ private fun DrawScope.drawCrowd(figures: List<CrowdFigure>) {
     }
 }
 
-/** The pale slab the figure stands on, separating it from the crowd. */
 private fun DrawScope.drawPlinth() {
     val top = size.height * 0.845f
     drawPath(
@@ -203,12 +180,6 @@ private fun DrawScope.drawPlinth() {
     )
 }
 
-/**
- * A lone silhouette, arm raised.
- *
- * Deliberately a generic figure rather than any particular person — it is here to carry the
- * composition's focal point, not to depict anyone.
- */
 private fun DrawScope.drawHeroFigure() {
     val baseY = size.height * 0.855f
     val height = size.height * 0.42f
@@ -219,7 +190,6 @@ private fun DrawScope.drawHeroFigure() {
     val trouser = Color(0xFF2C3440)
     val skin = Color(0xFF9A7357)
 
-    // Legs
     drawRoundRect(
         color = trouser,
         topLeft = Offset(cx - unit * 1.05f, baseY - unit * 3.4f),
@@ -233,7 +203,6 @@ private fun DrawScope.drawHeroFigure() {
         cornerRadius = androidx.compose.ui.geometry.CornerRadius(unit * 0.3f),
     )
 
-    // Torso
     drawRoundRect(
         color = denim,
         topLeft = Offset(cx - unit * 1.25f, baseY - unit * 6.4f),
@@ -241,7 +210,6 @@ private fun DrawScope.drawHeroFigure() {
         cornerRadius = androidx.compose.ui.geometry.CornerRadius(unit * 0.55f),
     )
 
-    // Raised arm, reaching up and out
     drawPath(
         path = Path().apply {
             moveTo(cx + unit * 1.0f, baseY - unit * 6.1f)
@@ -254,7 +222,6 @@ private fun DrawScope.drawHeroFigure() {
     )
     drawCircle(color = skin, radius = unit * 0.3f, center = Offset(cx + unit * 2.75f, baseY - unit * 7.75f))
 
-    // Lowered arm
     drawRoundRect(
         color = denim,
         topLeft = Offset(cx - unit * 1.85f, baseY - unit * 6.2f),
@@ -262,7 +229,6 @@ private fun DrawScope.drawHeroFigure() {
         cornerRadius = androidx.compose.ui.geometry.CornerRadius(unit * 0.31f),
     )
 
-    // Head
     drawCircle(color = skin, radius = unit * 0.72f, center = Offset(cx, baseY - unit * 7.15f))
     drawPath(
         path = Path().apply {
@@ -273,7 +239,6 @@ private fun DrawScope.drawHeroFigure() {
         },
         color = Color(0xFF23282F),
     )
-    // Shades
     drawRoundRect(
         color = Color(0xFF1B1F26),
         topLeft = Offset(cx - unit * 0.62f, baseY - unit * 7.35f),

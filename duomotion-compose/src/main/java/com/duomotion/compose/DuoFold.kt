@@ -15,45 +15,24 @@ import com.duomotion.core.config.DuoFoldHinge
 import kotlin.math.abs
 
 /**
- * Folds the wrapped content as though you were looking at it through a hinged sheet of
- * frosted glass.
- *
- * The interface stays on a fixed plane in space while the screen swings open around one
- * edge. Every pixel is traced from your eye, through the glass, onto that plane — so the
- * content does not move with the device, the glass moves over it, blurring and darkening
- * wherever the two have pulled apart.
+ * Folding-glass effect. Needs API 33+ (no-op below that).
+ * Content must be Compose-drawn — AndroidView / video won't be captured.
  *
  * ```
- * Box(modifier = Modifier.duoFold()) {
- *     HomeScreen()
- * }
+ * Box(Modifier = Modifier.duoFold()) { HomeScreen() }
  * ```
- *
- * Everything inside must be Compose-drawn — text, images, canvas — because the subtree is
- * rasterised into a layer and handed to the shader as a texture. An `AndroidView` or a
- * video surface will not be captured.
- *
- * Requires programmable shaders, so this is a no-op below API 33 and the content renders
- * normally. Check [isDuoFoldSupported] if you want to offer something else there.
- *
- * @param tiltDegrees overrides the live sensor tilt. Useful for a slider, a scripted
- *   opening animation, or an emulator with no rotation sensor.
  */
 @Composable
-public fun Modifier.duoFold(
-    config: DuoConfig = LocalDuoConfig.current,
+fun Modifier.duoFold(
+    config: DuoConfig = DuoConfig.Default,
     tiltDegrees: Float? = null,
+    state: DuoMotionState = rememberDuoMotionState(config),
 ): Modifier {
     if (!isDuoFoldSupported) return this
 
     val context = LocalContext.current
-    val scene = LocalDuoMotion.current
-    val state = scene ?: rememberDuoMotionState(config)
     val fold = config.fold
 
-    // Compiling AGSL costs real time, so the shader is built once and only its uniforms
-    // change per frame. Rebuilding it every frame, as is often done, puts a compile on the
-    // critical path of the thing you are trying to keep smooth.
     val shader = remember {
         runCatching {
             RuntimeShader(
@@ -61,12 +40,9 @@ public fun Modifier.duoFold(
                     .bufferedReader()
                     .use { it.readText() },
             )
-        }.onFailure { Log.e(TAG, "duo_fold.agsl failed to compile", it) }.getOrNull()
+        }.onFailure { Log.e(TAG, "duo_fold.agsl compile failed", it) }.getOrNull()
     } ?: return this
 
-    // The reference density the darkening curve was authored against. Blur radius is
-    // measured in real device pixels, so without this a dense panel darkens several times
-    // too fast and crushes to black.
     val pixelsPerMm = remember(fold.pixelsPerMillimetre) {
         if (fold.pixelsPerMillimetre > 0f) {
             fold.pixelsPerMillimetre
@@ -91,8 +67,6 @@ public fun Modifier.duoFold(
         shader.setFloatUniform("resolution", size.width, size.height)
         shader.setFloatUniform("tiltDegrees", clamped)
         shader.setFloatUniform("eyeDistancePx", fold.eyeDistanceMillimetres * pixelsPerMm)
-        // The hinge follows the tilt direction rather than being pinned to one edge, so
-        // the fold opens away from whichever way you turned the device.
         shader.setFloatUniform("hingeSide", if (clamped >= 0f) 1f else -1f)
         shader.setFloatUniform("blurSpread", fold.blurSpread)
         shader.setFloatUniform(
@@ -121,16 +95,11 @@ public fun Modifier.duoFold(
     }
 }
 
-/** Whether this device can render [duoFold]. Programmable shaders arrived in API 33. */
-public val isDuoFoldSupported: Boolean
+val isDuoFoldSupported: Boolean
     get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
 private const val TAG = "DuoFold"
 private const val CONTENT_UNIFORM = "content"
 private const val MM_PER_INCH = 25.4f
-
-/** Density the darkening curve was authored against, matching the original panels. */
 private const val REFERENCE_PX_PER_MM = 6f
-
-/** Below this the fold is sub-pixel, so the shader is skipped entirely. */
 private const val MIN_VISIBLE_DEGREES = 0.05f

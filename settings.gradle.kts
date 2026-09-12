@@ -26,5 +26,3 @@ rootProject.name = "IosDuoEffect"
 include(":app")
 include(":duomotion-core")
 include(":duomotion-compose")
-include(":duomotion-view")
- 
