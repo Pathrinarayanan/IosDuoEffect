@@ -20,7 +20,7 @@ dependencyResolutionManagement {
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.Pathrinarayanan.duomotion:duomotion-compose:Tag")
+    implementation("com.github.Pathrinarayanan.IosDuoEffect:duomotion-compose:Tag")
 }
 ```
 
