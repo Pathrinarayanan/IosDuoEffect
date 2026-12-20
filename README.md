@@ -1,5 +1,7 @@
 # DuoMotion
 
+[![Android CI](https://github.com/Pathrinarayanan/IosDuoEffect/actions/workflows/android.yml/badge.svg)](https://github.com/Pathrinarayanan/IosDuoEffect/actions/workflows/android.yml)
+
 Folding-glass UI effect for Android Compose. Tilt the phone and the screen opens like frosted glass over a fixed interface.
 
 `minSdk` 24. Fold needs **API 33+** (programmable shaders); below that it is a no-op.
