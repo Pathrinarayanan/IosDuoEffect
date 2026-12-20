@@ -111,3 +111,7 @@ duomotion-compose   → JitPack
 app                 → demo only
 ```
 
+
+## License
+
+[MIT](LICENSE) © Pathri Narayanan
